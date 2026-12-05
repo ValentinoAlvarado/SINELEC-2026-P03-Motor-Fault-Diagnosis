@@ -1,0 +1,19 @@
+dataset:
+  id: mehran_uet_vibration
+  source: https://data.mendeley.com/
+  source_record: fm6xzxnf36
+  modality: vibration
+  license: VERIFY_BEFORE_USE
+  local_path: data/raw/mehran_uet/vibration
+  sampling_rate_hz: 10000
+  channels: [accelerometer_x, accelerometer_y, accelerometer_z]
+  labels:
+    fault_family: bearing_race_defect
+    severity_unit: mm
+  pairing:
+    status: UNVERIFIED
+    key: null
+    synchronized: false
+  integrity:
+    sha256_manifest: null
+    acquisition_inventory: null
