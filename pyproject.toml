@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sinelec-p03"
+version = "0.1.0"
+description = "Reproducible multimodal fault-severity diagnosis experiments for induction motors"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+license = { text = "Research project; dataset licenses remain separate" }
+dependencies = [
+  "numpy>=2.1",
+  "scipy>=1.14",
+  "pandas>=2.2",
+  "scikit-learn>=1.5",
+  "PyYAML>=6.0",
+  "matplotlib>=3.9",
+  "joblib>=1.4"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "ipykernel>=6.29",
+  "nbformat>=5.10"
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
