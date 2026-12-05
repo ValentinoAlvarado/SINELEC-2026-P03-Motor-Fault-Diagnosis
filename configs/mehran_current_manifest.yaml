@@ -1,0 +1,19 @@
+dataset:
+  id: mehran_uet_current
+  source: https://data.mendeley.com/
+  source_record: gxdd74czwh
+  modality: current
+  license: VERIFY_BEFORE_USE
+  local_path: data/raw/mehran_uet/current
+  sampling_rate_hz: 10000
+  channels: [current_phase_a, current_phase_b, current_phase_c]
+  labels:
+    fault_family: bearing_race_defect
+    severity_unit: mm
+  pairing:
+    status: UNVERIFIED
+    key: null
+    synchronized: false
+  integrity:
+    sha256_manifest: null
+    acquisition_inventory: null
