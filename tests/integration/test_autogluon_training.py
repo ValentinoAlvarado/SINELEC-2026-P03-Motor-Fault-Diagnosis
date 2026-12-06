@@ -154,3 +154,59 @@ def test_autogluon_config_has_protocol_guards() -> None:
     assert config["integrity"]["multimodal_fusion"] == "disabled"
     assert config["integrity"]["coral_adaptation"] == "disabled"
     assert config["autogluon"]["num_bag_folds"] >= 2
+
+
+
+def test_run_manifest_contains_source_hash_and_model_versions(tmp_path, monkeypatch) -> None:
+    import json
+
+    import p03.models.autogluon_trainer as trainer
+
+    frame = _frame()
+    feature_path = tmp_path / "data" / "processed" / "features.csv"
+    feature_path.parent.mkdir(parents=True)
+    frame.to_csv(feature_path, index=False)
+
+    def fake_train(frame, feature_columns, modality, settings, output_dir, seed,
+                   target_column="severity", group_column="load_w",
+                   acquisition_column="acquisition_id"):
+        output_dir.mkdir(parents=True, exist_ok=True)
+        return {
+            "macro_f1": 0.5,
+            "balanced_accuracy": 0.5,
+            "folds": [{"autogluon_version": "1.6.1"}],
+            "comparison": {"autogluon_tabular": {"macro_f1": 0.5}},
+            "acquisition_predictions_path": str(output_dir / "acquisition_predictions.csv"),
+        }
+
+    monkeypatch.setattr(trainer, "train_autogluon_lolo", fake_train)
+    config = {
+        "project": {"seed": 42},
+        "paths": {"outputs_dir": "outputs"},
+        "data": {"source_manifests": []},
+        "autogluon": {
+            **_settings(),
+            "target_column": "severity",
+            "group_column": "load_w",
+            "acquisition_column": "acquisition_id",
+            "modalities": {
+                "vibration": {"feature_prefixes": ["vibration__"]},
+                "current": {"feature_prefixes": ["current__"]},
+            },
+        },
+        "experiment": {
+            "models": ["extra_trees"],
+            "model_parameters": {"extra_trees": {"n_estimators": 10}},
+        },
+    }
+    results, manifest_path = trainer.run_autogluon_experiments(
+        tmp_path, config, frame, feature_path
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert set(results) == {"vibration", "current"}
+    assert manifest["status"] == "completed"
+    assert manifest["autogluon_version"] == "1.6.1"
+    assert manifest["models"] == ["autogluon_tabular", "extra_trees"]
+    assert manifest["data_sources"][0]["sha256"]
+    assert manifest["evaluation_protocol"].startswith("Outer Leave-One-Load-Out")
