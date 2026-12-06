@@ -21,6 +21,7 @@ autogluon:
   presets: medium_quality
   time_limit_seconds: 600
   num_bag_folds: 3
+  label_count_threshold: 1
   num_stack_levels: 0
   num_cpus: auto
   verbosity: 0
