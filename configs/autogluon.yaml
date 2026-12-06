@@ -1,0 +1,63 @@
+project:
+  name: SINELEC-2026-P03
+  seed: 42
+
+paths:
+  outputs_dir: outputs
+
+data:
+  feature_table: data/processed/features.csv
+
+autogluon:
+  enabled: true
+  target_column: severity
+  group_column: load_w
+  acquisition_column: acquisition_id
+  problem_type: multiclass
+  eval_metric: f1_macro
+  presets: medium_quality
+  time_limit_seconds: 600
+  num_bag_folds: 3
+  num_stack_levels: 0
+  num_cpus: auto
+  verbosity: 0
+  modalities:
+    vibration:
+      feature_columns: []
+      feature_prefixes: [vibration__]
+      forbidden_columns:
+        - file_id
+        - source_filename
+        - timestamp
+        - sample_index
+        - acquisition_start_time
+        - post_prediction_measurement
+    current:
+      feature_columns: []
+      feature_prefixes: [current__]
+      forbidden_columns:
+        - file_id
+        - source_filename
+        - timestamp
+        - sample_index
+        - acquisition_start_time
+        - post_prediction_measurement
+
+experiment:
+  models: [extra_trees, svm_rbf]
+  model_parameters:
+    extra_trees:
+      n_estimators: 300
+      min_samples_leaf: 1
+    svm_rbf:
+      C: 1.0
+      gamma: scale
+
+integrity:
+  outer_split: leave_one_load_out
+  primary_metric_unit: acquisition_majority_vote
+  inner_autogluon_split: leave_one_group_out_by_acquisition
+  use_test_for_model_selection: false
+  multimodal_fusion: disabled
+  coral_adaptation: disabled
+  random_window_split: forbidden
