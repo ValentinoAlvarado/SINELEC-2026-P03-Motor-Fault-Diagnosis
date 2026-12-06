@@ -128,7 +128,10 @@ def test_training_uses_grouped_outer_folds_and_persists_outputs(tmp_path, monkey
     assert len(calls["fit"]) == 3
     assert len(calls["predict"]) == 3
     assert all(len(args) == 0 for args, _ in calls["leaderboard"])
-    assert all(call_kwargs["groups"] == "__ag_acquisition_group__" for _, call_kwargs, _ in calls["fit"])
+    assert all(
+        call_kwargs["groups"] == "__ag_acquisition_group__"
+        for _, call_kwargs, _ in calls["fit"]
+    )
     assert all("random_seed" not in fit_kwargs for _, _, fit_kwargs in calls["fit"])
     assert all(fit_kwargs["num_bag_folds"] == 3 for _, _, fit_kwargs in calls["fit"])
     assert all("tuning_data" not in fit_kwargs for _, _, fit_kwargs in calls["fit"])
