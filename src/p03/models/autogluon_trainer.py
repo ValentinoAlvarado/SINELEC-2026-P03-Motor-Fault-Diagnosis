@@ -22,6 +22,7 @@ PROTECTED_COLUMNS = {
     "severity", "load_w", "acquisition_id", "window_index",
     "__ag_acquisition_group__",
 }
+LEAKAGE_NAME_FRAGMENTS = ("severity", "target", "label", "timestamp", "future_", "post_prediction", "after_prediction", "acquisition", "file_id", "filename", "sample_index", "window_index", "load_w")
 
 
 def _resolve_features(frame: pd.DataFrame, modality: str, settings: dict[str, Any], protected_columns: set[str]) -> list[str]:
@@ -44,8 +45,10 @@ def _resolve_features(frame: pd.DataFrame, modality: str, settings: dict[str, An
         raise ValueError(f"Configured {modality} features are absent: {missing}")
     forbidden = PROTECTED_COLUMNS | protected_columns | set(settings.get("forbidden_columns", []))
     leaked = sorted(forbidden.intersection(selected))
+    suspicious = sorted(column for column in selected if any(fragment in column.lower() for fragment in LEAKAGE_NAME_FRAGMENTS))
+    leaked = sorted(set(leaked).union(suspicious))
     if leaked:
-        raise ValueError(f"Forbidden identifier/target/group columns selected: {leaked}")
+        raise ValueError(f"Forbidden identifier/target/group/future columns selected: {leaked}")
     non_numeric = [column for column in selected if not pd.api.types.is_numeric_dtype(frame[column])]
     if non_numeric:
         raise ValueError(f"AutoGluon modality features must be numeric: {non_numeric}")
