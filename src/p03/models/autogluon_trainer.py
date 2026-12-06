@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import platform
+from importlib.metadata import PackageNotFoundError, version as package_version
 import random
 import uuid
 from pathlib import Path
@@ -152,11 +153,16 @@ def train_autogluon_lolo(
     try:
         from autogluon.tabular import TabularPredictor
         import autogluon
-    except ImportError as exc:
+        except ImportError as exc:
         raise RuntimeError(
             'AutoGluon Tabular is not installed. Install with '
             'python -m pip install -e ".[autogluon]".'
         ) from exc
+
+    try:
+        autogluon_version = package_version("autogluon.tabular")
+    except PackageNotFoundError:
+        autogluon_version = getattr(autogluon, "__version__", "unknown")
 
     if settings.get("problem_type") != "multiclass":
         raise ValueError("P03 severity classification is explicitly configured as multiclass.")
@@ -273,7 +279,7 @@ def train_autogluon_lolo(
             "model_path": str(predictor_path),
             "leaderboard_validation_path": str(leaderboard_path),
             "autogluon_models": predictor.model_names(),
-            "autogluon_version": autogluon.__version__,
+            "autogluon_version": autogluon_version,
         })
 
     all_window_predictions = pd.concat(window_predictions, ignore_index=True)
