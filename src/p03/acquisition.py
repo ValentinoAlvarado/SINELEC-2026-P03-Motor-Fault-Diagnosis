@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -19,20 +20,22 @@ class DownloadError(RuntimeError):
 def download_file(
     url: str,
     destination: Path,
-    expected_sha256: str | None = None,
+    expected_sha256: str,
     retries: int = 3,
     timeout_seconds: int = 60,
 ) -> dict[str, object]:
-    """Download one explicitly declared file URL; never overwrite a valid existing file."""
+    """Download a direct HTTPS file, verify its SHA-256, and preserve existing files."""
     if not url.startswith("https://"):
         raise ValueError("Only explicit HTTPS direct-file URLs are accepted.")
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", expected_sha256):
+        raise ValueError("A trusted 64-character SHA-256 digest is mandatory.")
     if retries < 0 or timeout_seconds <= 0:
         raise ValueError("retries must be non-negative and timeout_seconds positive.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         digest = _sha256(destination)
-        if expected_sha256 is None or digest.lower() == expected_sha256.lower():
-            return {"status": "skipped_existing", "path": str(destination), "sha256": digest}
+        if digest.lower() == expected_sha256.lower():
+            return {"status": "skipped_verified_existing", "path": str(destination), "sha256": digest}
         raise DownloadError(f"Existing file hash mismatch; refusing overwrite: {destination}")
 
     temporary = destination.with_name(destination.name + ".part")
@@ -46,11 +49,11 @@ def download_file(
                 while chunk := response.read(1024 * 1024):
                     output.write(chunk)
             digest = _sha256(temporary)
-            if expected_sha256 and digest.lower() != expected_sha256.lower():
-                raise DownloadError("Downloaded SHA-256 does not match the declared digest.")
+            if digest.lower() != expected_sha256.lower():
+                raise DownloadError("Downloaded SHA-256 does not match the trusted declared digest.")
             temporary.replace(destination)
-            LOGGER.info("Downloaded %s (%s)", destination, digest)
-            return {"status": "downloaded", "path": str(destination), "sha256": digest}
+            LOGGER.info("Downloaded and verified %s (%s)", destination, digest)
+            return {"status": "downloaded_verified", "path": str(destination), "sha256": digest}
         except (HTTPError, URLError, TimeoutError, OSError, DownloadError) as exc:
             last_error = exc
             temporary.unlink(missing_ok=True)
