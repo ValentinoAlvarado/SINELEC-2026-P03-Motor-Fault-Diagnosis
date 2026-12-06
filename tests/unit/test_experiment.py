@@ -22,7 +22,7 @@ def test_grouped_evaluation_holds_out_entire_groups_and_weights_acquisitions() -
     )
     assert result["split"] == "leave_one_group_out"
     assert set(result["groups_evaluated"]) == {100, 200, 300}
-    assert result["n_acquisitions"] == 3
+    assert result["n_acquisitions"] == 6
     assert result["primary_unit"] == "acquisition_majority_vote"
 
 
@@ -51,7 +51,7 @@ def test_reject_inconsistent_labels_within_acquisition() -> None:
 
 def test_acquisition_ids_are_scoped_to_load_group() -> None:
     frame = _frame()
-    frame["acquisition_id"] = ["same", "same", "same", "same", "same", "same"]
+    frame["acquisition_id"] = ["same", "a", "same", "b", "same", "c"]
     result = leave_one_group_out(
         frame, ["rms", "kurtosis"], "severity", "load_w", "extra_trees", 42
     )
