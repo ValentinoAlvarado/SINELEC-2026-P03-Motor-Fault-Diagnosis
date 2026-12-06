@@ -61,15 +61,17 @@ def leave_one_group_out(
         raise ValueError("At least two distinct groups are required.")
     if frame[[target_column, group_column, acquisition_column]].isna().any().any():
         raise ValueError("Target, group, and acquisition columns cannot contain missing values.")
-    if frame.groupby(acquisition_column, observed=True)[target_column].nunique().gt(1).any():
+    if frame.groupby([group_column, acquisition_column], observed=True)[target_column].nunique().gt(1).any():
         raise ValueError("Each acquisition must have exactly one ground-truth target label.")
 
     predictions: list[dict[str, Any]] = []
+    skipped_groups: list[Any] = []
     for group in sorted(frame[group_column].unique(), key=str):
         train = frame[frame[group_column] != group]
         test = frame[frame[group_column] == group]
         if train[target_column].nunique() < 2:
             LOGGER.warning("Skipping held-out group %s: training partition has fewer than two classes", group)
+            skipped_groups.append(group)
             continue
         imputer = SimpleImputer(strategy="median")
         x_train = imputer.fit_transform(train[feature_columns])
@@ -113,7 +115,7 @@ def leave_one_group_out(
         raise ValueError("No valid grouped folds could be evaluated.")
     window_frame = pd.DataFrame(predictions)
     acquisition_predictions: list[dict[str, Any]] = []
-    for acquisition, subset in window_frame.groupby(acquisition_column, sort=True):
+    for (group, acquisition), subset in window_frame.groupby(["group", acquisition_column], sort=True):
         truth_values = subset["y_true"].unique()
         if len(truth_values) != 1:
             raise ValueError(f"Inconsistent true labels within acquisition {acquisition}.")
@@ -121,7 +123,7 @@ def leave_one_group_out(
         majority_vote = subset["y_pred"].mode(dropna=False).iloc[0]
         acquisition_predictions.append({
             "acquisition_id": acquisition,
-            "group": subset["group"].iloc[0],
+            "group": group,
             "y_true": truth_values[0],
             "y_pred": majority_vote,
             "n_windows": len(subset),
@@ -142,6 +144,7 @@ def leave_one_group_out(
         "split": "leave_one_group_out",
         "primary_unit": "acquisition_majority_vote",
         "groups_evaluated": sorted(window_frame["group"].unique(), key=str),
+        "groups_skipped": skipped_groups,
         "n_acquisitions": len(acquisition_predictions),
         "n_window_predictions": len(window_frame),
         "macro_f1": primary["macro_f1"],
