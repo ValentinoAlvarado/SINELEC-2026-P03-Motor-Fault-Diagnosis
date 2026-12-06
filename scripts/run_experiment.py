@@ -1,4 +1,4 @@
-"""Run a grouped load-transfer baseline from a curated feature table."""
+"""Run grouped load-transfer baselines and optional CORAL from a feature table."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from p03.schemas import validate_feature_table
 
 
 def main() -> None:
-    """Train and evaluate configured baselines on explicitly prepared features."""
+    """Train configured baselines with fold-local preprocessing and optional CORAL."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--features", type=Path, required=True, help="CSV with features, labels, load_w and acquisition_id")
     parser.add_argument("--config", default="configs/experiment.yaml")
@@ -27,13 +27,18 @@ def main() -> None:
     group = config["experiment"]["group_column"]
     acquisition = config["experiment"]["acquisition_column"]
     features = validate_feature_table(frame, target, group, acquisition)
+
     results = {}
     for model_name in config["experiment"]["models"]:
-        results[model_name] = leave_one_group_out(
-            frame, features, target, group, model_name, config["project"]["seed"],
-            acquisition_column=acquisition,
-            model_params=config["experiment"]["model_parameters"].get(model_name, {}),
-        )
+        for adaptation in config["experiment"]["domain_adaptation"]:
+            key = f"{model_name}__{adaptation}"
+            results[key] = leave_one_group_out(
+                frame, features, target, group, model_name, config["project"]["seed"],
+                acquisition_column=acquisition,
+                model_params=config["experiment"]["model_parameters"].get(model_name, {}),
+                adaptation=adaptation,
+                coral_regularization=float(config["experiment"].get("coral_regularization", 1e-6)),
+            )
     manifest = create_run_manifest(
         root, config, [{"path": str(feature_path), "sha256": "recorded by data inventory"}],
         "completed", results,
