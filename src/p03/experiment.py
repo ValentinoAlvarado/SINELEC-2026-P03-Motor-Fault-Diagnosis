@@ -170,6 +170,17 @@ def create_run_manifest(
     """Create a unique experiment manifest with environment and provenance."""
     import numpy
 
+    try:
+        import torch
+        accelerator = {
+            "torch": str(torch.__version__),
+            "cuda_available": bool(torch.cuda.is_available()),
+            "cuda_version": torch.version.cuda,
+            "gpu_names": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
+        }
+    except ImportError:
+        accelerator = {"torch": None, "cuda_available": False, "cuda_version": None, "gpu_names": []}
+
     return {
         "run_id": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8],
         "created_utc": datetime.now(timezone.utc).isoformat(),
@@ -182,8 +193,11 @@ def create_run_manifest(
         "environment": {
             "python": platform.python_version(),
             "platform": platform.platform(),
+            "machine": platform.machine(),
+            "processor": platform.processor(),
             "numpy": numpy.__version__,
             "scikit_learn": sklearn.__version__,
+            "accelerator": accelerator,
         },
         "metrics": metrics or {},
         "status": status,
