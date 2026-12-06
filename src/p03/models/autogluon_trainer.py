@@ -24,7 +24,7 @@ PROTECTED_COLUMNS = {
 }
 
 
-def _resolve_features(frame: pd.DataFrame, modality: str, settings: dict[str, Any]) -> list[str]:
+def _resolve_features(frame: pd.DataFrame, modality: str, settings: dict[str, Any], protected_columns: set[str]) -> list[str]:
     """Resolve explicitly declared modality features; never infer predictors by dtype."""
     explicit = list(settings.get("feature_columns", []))
     prefixes = tuple(settings.get("feature_prefixes", []))
@@ -42,7 +42,7 @@ def _resolve_features(frame: pd.DataFrame, modality: str, settings: dict[str, An
     missing = sorted(set(selected).difference(frame.columns))
     if missing:
         raise ValueError(f"Configured {modality} features are absent: {missing}")
-    forbidden = PROTECTED_COLUMNS | set(settings.get("forbidden_columns", []))
+    forbidden = PROTECTED_COLUMNS | protected_columns | set(settings.get("forbidden_columns", []))
     leaked = sorted(forbidden.intersection(selected))
     if leaked:
         raise ValueError(f"Forbidden identifier/target/group columns selected: {leaked}")
@@ -74,8 +74,9 @@ def validate_autogluon_dataset(
         raise ValueError("Severity classification requires at least two target classes.")
     if frame.groupby([group_column, acquisition_column], observed=True)[target_column].nunique().gt(1).any():
         raise ValueError("An acquisition contains inconsistent severity labels.")
+    protected = {target_column, group_column, acquisition_column}
     return {
-        modality: _resolve_features(frame, modality, settings)
+        modality: _resolve_features(frame, modality, settings, protected)
         for modality, settings in modality_config.items()
     }
 
