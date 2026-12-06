@@ -61,7 +61,7 @@ CORAL usa únicamente las características sin etiqueta del grupo de carga reten
 - Vibración triaxial Mehran UET, versión 2: DOI `10.17632/fm6xzxnf36.2`, licencia publicada CC BY 4.0.
 - Corriente trifásica Mehran UET, versión 1: DOI `10.17632/gxdd74czwh.1`, licencia publicada CC BY 4.0.
 
-Los manifiestos registran metadatos publicados. Aún debe validarse inventario, esquema, unidades, etiquetas y correspondencia entre modalidades. No se descargan datos por adivinar endpoints.
+Los manifiestos registran metadatos publicados. Para consultar el inventario real de archivos de las versiones fijadas mediante la API pública de Mendeley (sin descargar archivos), ejecutar `python scripts/inspect_mendeley_datasets.py --output outputs/mendeley_inventory.json`. El inventario registra nombres, tamaños, SHA-256 cuando Mendeley lo proporciona y disponibilidad de URL temporal. Aún debe validarse esquema, unidades, etiquetas y correspondencia entre modalidades.
 
 ## Reproducibilidad y límites
 
