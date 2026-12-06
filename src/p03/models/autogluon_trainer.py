@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from p03.data_audit import sha256_file
-from p03.experiment import create_run_manifest, iter_leave_one_group_out, write_run_manifest
+from p03.experiment import create_run_manifest, iter_leave_one_group_out, leave_one_group_out, write_run_manifest
 from p03.metrics import classification_metrics
 
 LOGGER = logging.getLogger(__name__)
@@ -282,13 +282,41 @@ def run_autogluon_experiments(
     model_root = root / config["paths"]["outputs_dir"] / "autogluon" / run_id
     results: dict[str, Any] = {}
     for modality, features in modalities.items():
-        results[modality] = train_autogluon_lolo(
+        modality_result = train_autogluon_lolo(
             frame, features, modality, settings, model_root / modality,
             int(config["project"]["seed"]),
             settings.get("target_column", TARGET_COLUMN),
             settings.get("group_column", "load_w"),
             settings.get("acquisition_column", "acquisition_id"),
         )
+        baseline_results = {
+            model_name: leave_one_group_out(
+                frame, features,
+                settings.get("target_column", TARGET_COLUMN),
+                settings.get("group_column", "load_w"),
+                model_name,
+                int(config["project"]["seed"]),
+                acquisition_column=settings.get("acquisition_column", "acquisition_id"),
+                model_params=config["experiment"]["model_parameters"].get(model_name, {}),
+                adaptation="none",
+            )
+            for model_name in config["experiment"]["models"]
+        }
+        modality_result["baselines_same_outer_folds"] = baseline_results
+        modality_result["comparison"] = {
+            "autogluon_tabular": {
+                "macro_f1": modality_result["macro_f1"],
+                "balanced_accuracy": modality_result["balanced_accuracy"],
+            },
+            **{
+                name: {
+                    "macro_f1": values["macro_f1"],
+                    "balanced_accuracy": values["balanced_accuracy"],
+                }
+                for name, values in baseline_results.items()
+            },
+        }
+        results[modality] = modality_result
     manifest = create_run_manifest(
         root,
         config,
