@@ -48,3 +48,11 @@ def test_reject_inconsistent_labels_within_acquisition() -> None:
     frame.loc[1, "severity"] = "severe"
     with pytest.raises(ValueError):
         leave_one_group_out(frame, ["rms"], "severity", "load_w", "extra_trees", 42)
+
+def test_acquisition_ids_are_scoped_to_load_group() -> None:
+    frame = _frame()
+    frame["acquisition_id"] = ["same", "same", "same", "same", "same", "same"]
+    result = leave_one_group_out(
+        frame, ["rms", "kurtosis"], "severity", "load_w", "extra_trees", 42
+    )
+    assert result["n_acquisitions"] == 3
