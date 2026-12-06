@@ -3,7 +3,6 @@
 import sys
 import types
 
-import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -66,6 +65,7 @@ def test_identifier_and_future_columns_cannot_be_predictors() -> None:
             frame,
             {"vibration": {"feature_columns": ["acquisition_id"]}},
         )
+    frame["post_prediction_measurement"] = 123.0
     with pytest.raises(ValueError, match="Forbidden"):
         validate_autogluon_dataset(
             frame,
