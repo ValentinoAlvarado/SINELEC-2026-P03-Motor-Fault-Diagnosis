@@ -1,6 +1,7 @@
 """Tests for the Mehran UET vibration parser and metadata contract."""
 from __future__ import annotations
 
+import json
 import zipfile
 
 import numpy as np
@@ -40,6 +41,8 @@ def test_build_feature_table_from_small_zip(tmp_path) -> None:
     assert audit["n_fault_csvs"] == 1
     assert audit["n_excluded_csvs"] == 1
     assert output_path.is_file()
+    # The audit manifest must be directly JSON-serializable (no NumPy scalar leakage).
+    json.dumps(audit)
 
 
 def test_parser_refuses_to_overwrite_feature_table(tmp_path) -> None:

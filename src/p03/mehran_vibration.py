@@ -181,7 +181,7 @@ def build_vibration_feature_table(
         "n_excluded_csvs": sum(item["role"] != "fault_acquisition" for item in inventory),
         "n_acquisitions": int(frame["acquisition_id"].nunique()),
         "n_windows": int(len(frame)),
-        "observed_loads_w": sorted(observed_loads),
+        "observed_loads_w": [int(value) for value in sorted(observed_loads)],
         "observed_severities_mm": sorted(observed_severities),
         "complete_expected_design": (
             observed_loads == expected_loads
