@@ -228,7 +228,7 @@ def train_autogluon_lolo(
             problem_type=str(settings["problem_type"]),
             eval_metric=str(settings["eval_metric"]),
             path=str(predictor_path),
-            groups="__ag_acquisition_group__",
+            learner_kwargs={"ignored_columns": ["__ag_acquisition_group__"]},
             verbosity=int(settings.get("verbosity", 0)),
             label_count_threshold=1,
         )
@@ -238,8 +238,9 @@ def train_autogluon_lolo(
             train_data=train_data,
             time_limit=int(settings["time_limit_seconds"]),
             presets=str(settings["presets"]),
-            num_bag_folds=bag_folds,
+            num_bag_folds=len(train_groups),
             num_stack_levels=stack_levels,
+            validation_structure={"group_on": "__ag_acquisition_group__"},
             num_cpus=settings.get("num_cpus", "auto"),
             num_gpus=0,
         )
@@ -288,7 +289,7 @@ def train_autogluon_lolo(
         "feature_columns": feature_columns,
         "split": "leave_one_load_out",
         "inner_validation": (
-            "AutoGluon LeaveOneGroupOut bagging grouped by acquisition within training loads"
+            "AutoGluon group-disjoint validation_structure grouped by acquisition within outer training loads; one fold per training acquisition"
         ),
         "inner_selection_metric_unit": "window",
         "primary_unit": "acquisition_majority_vote",
@@ -330,9 +331,15 @@ def run_autogluon_experiments(
 ) -> tuple[dict[str, Any], Path]:
     """Run independent modality models and persist a project-standard run manifest."""
     settings = config["autogluon"]
+    configured_modalities = settings.get("modalities", {})
+    enabled_modalities = settings.get("enabled_modalities", ["vibration"])
+    if enabled_modalities != ["vibration"]:
+        raise ValueError("P03 currently permits AutoGluon on vibration only; current and multimodal experiments remain on HOLD.")
+    if set(configured_modalities) != {"vibration"}:
+        raise ValueError("AutoGluon configuration must declare vibration only; current features are not paired/synchronized.")
     modalities = validate_autogluon_dataset(
         frame,
-        settings["modalities"],
+        configured_modalities,
         target_column=settings.get("target_column", TARGET_COLUMN),
         group_column=settings.get("group_column", "load_w"),
         acquisition_column=settings.get("acquisition_column", "acquisition_id"),
@@ -412,8 +419,7 @@ def run_autogluon_experiments(
     manifest["models"] = ["autogluon_tabular", *config["experiment"]["models"]]
     manifest["autogluon_version"] = results[next(iter(results))]["folds"][0]["autogluon_version"]
     manifest["evaluation_protocol"] = (
-        "Outer Leave-One-Load-Out; inner AutoGluon LeaveOneGroupOut bagging grouped by "
-        "acquisition within outer training loads; held-out load excluded from model selection."
+        "Outer Leave-One-Load-Out; inner AutoGluon group-disjoint bagging with one validation fold per acquisition within outer training loads; held-out load excluded from model selection. Primary metrics use acquisition majority vote."
     )
     manifest_path = write_run_manifest(
         root / config["paths"]["outputs_dir"] / "manifests", manifest
