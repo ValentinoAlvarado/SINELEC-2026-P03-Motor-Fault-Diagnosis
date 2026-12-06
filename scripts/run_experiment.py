@@ -10,6 +10,7 @@ import pandas as pd
 
 from p03.config import find_project_root, load_yaml_config
 from p03.experiment import create_run_manifest, leave_one_group_out, write_run_manifest
+from p03.schemas import validate_feature_table
 
 
 def main() -> None:
@@ -26,9 +27,9 @@ def main() -> None:
     group = config["experiment"]["group_column"]
     acquisition = config["experiment"]["acquisition_column"]
     excluded = {target, group, acquisition, "window_index"}
-    features = [column for column in frame.columns if column not in excluded and pd.api.types.is_numeric_dtype(frame[column])]
-    if not features:
-        raise ValueError("No numeric feature columns found.")
+    features = validate_feature_table(frame, target, group, acquisition)
+    if set(features).difference(frame.columns - pd.Index([])):
+        raise ValueError("Feature schema validation failed.")
     results = {}
     for model_name in config["experiment"]["models"]:
         results[model_name] = leave_one_group_out(
