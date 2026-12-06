@@ -170,6 +170,16 @@ def train_autogluon_lolo(
                 f"fewer than configured num_bag_folds={bag_folds}."
             )
 
+        for validation_group in train_groups:
+            inner_training = train_data.loc[
+                train_data["__ag_acquisition_group__"] != validation_group, target_column
+            ]
+            if set(inner_training.unique()) != expected_classes:
+                raise ValueError(
+                    f"AutoGluon inner LeaveOneGroupOut fold for acquisition {validation_group!r} "
+                    "would omit one or more severity classes. Increase acquisition coverage; "
+                    "the held-out load will not be used to repair this split."
+                )
         fold_dir = output_dir / f"fold_{fold_index:02d}_load_{str(held_out_load).replace('/', '_')}"
         predictor_path = fold_dir / "model"
         fold_dir.mkdir(parents=True, exist_ok=False)
