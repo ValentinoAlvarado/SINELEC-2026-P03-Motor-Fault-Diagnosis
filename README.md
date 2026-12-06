@@ -73,7 +73,7 @@ Cada experimento crea un directorio único con manifiesto JSON y hash del CSV de
 AutoGluon se integra como motor adicional, sin sustituir Extra Trees ni SVM-RBF. La dependencia se instala solo cuando se desea ejecutar esta integración:
 
 ```powershell
-python -m pip install -e ".[autogluon]"
+python -m pip install -e ".[dev,autogluon]"
 python -m pip check
 python -m pytest -q
 python scripts/train_autogluon.py --config configs/autogluon.yaml
