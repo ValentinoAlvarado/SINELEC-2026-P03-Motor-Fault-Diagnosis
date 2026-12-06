@@ -26,10 +26,7 @@ def main() -> None:
     target = config["experiment"]["target_labels"]
     group = config["experiment"]["group_column"]
     acquisition = config["experiment"]["acquisition_column"]
-    excluded = {target, group, acquisition, "window_index"}
     features = validate_feature_table(frame, target, group, acquisition)
-    if set(features).difference(frame.columns - pd.Index([])):
-        raise ValueError("Feature schema validation failed.")
     results = {}
     for model_name in config["experiment"]["models"]:
         results[model_name] = leave_one_group_out(
