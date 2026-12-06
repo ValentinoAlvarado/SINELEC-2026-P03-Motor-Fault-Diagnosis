@@ -7,12 +7,14 @@ from p03.experiment import leave_one_group_out
 
 
 def _frame() -> pd.DataFrame:
+    # Each load contains two independent acquisitions, one per severity class.
+    # Thus every outer training partition retains both classes.
     return pd.DataFrame({
-        "rms": [0.1, 0.2, 0.8, 0.9, 0.15, 0.85],
-        "kurtosis": [1, 1.1, 3, 3.1, 1.2, 1.3],
-        "severity": ["healthy", "healthy", "severe", "severe", "healthy", "healthy"],
+        "rms": [0.1, 0.9, 0.2, 0.8, 0.15, 0.85],
+        "kurtosis": [1.0, 3.0, 1.1, 3.1, 1.2, 3.2],
+        "severity": ["healthy", "severe", "healthy", "severe", "healthy", "severe"],
         "load_w": [100, 100, 200, 200, 300, 300],
-        "acquisition_id": ["a", "a", "b", "b", "c", "c"],
+        "acquisition_id": ["a", "b", "c", "d", "e", "f"],
     })
 
 
@@ -22,7 +24,7 @@ def test_grouped_evaluation_holds_out_entire_groups_and_weights_acquisitions() -
     )
     assert result["split"] == "leave_one_group_out"
     assert set(result["groups_evaluated"]) == {100, 200, 300}
-    assert result["n_acquisitions"] == 3
+    assert result["n_acquisitions"] == 6
     assert result["primary_unit"] == "acquisition_majority_vote"
 
 
@@ -45,7 +47,7 @@ def test_reject_single_group() -> None:
 
 def test_reject_inconsistent_labels_within_acquisition() -> None:
     frame = _frame()
-    frame.loc[1, "severity"] = "severe"
+    frame.loc[1, "severity"] = "healthy"
     with pytest.raises(ValueError):
         leave_one_group_out(frame, ["rms"], "severity", "load_w", "extra_trees", 42)
 
