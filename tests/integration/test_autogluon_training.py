@@ -117,6 +117,7 @@ def test_training_uses_grouped_outer_folds_and_persists_outputs(tmp_path, monkey
     )
 
     assert result["split"] == "leave_one_load_out"
+    assert result["configuration"]["label_count_threshold"] == 1
     assert result["n_acquisitions"] == 12
     assert "recall" in result["per_class"]["healthy"]
     assert len(calls["fit"]) == 3
