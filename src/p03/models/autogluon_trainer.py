@@ -313,7 +313,8 @@ def train_autogluon_lolo(
         "window_predictions_path": str(output_dir / "window_predictions.csv"),
         "acquisition_predictions_path": str(output_dir / "acquisition_predictions.csv"),
         "configuration": {
-            key: settings[key] for key in (
+            key: settings.get(key, 1 if key == "label_count_threshold" else None)
+            for key in (
                 "problem_type", "eval_metric", "presets", "time_limit_seconds",
                 "num_bag_folds", "num_stack_levels", "num_cpus", "label_count_threshold",
             )
