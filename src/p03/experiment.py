@@ -44,7 +44,10 @@ def iter_leave_one_group_out(
         raise ValueError("At least two distinct operating groups are required.")
     if frame[[target_column, group_column, acquisition_column]].isna().any().any():
         raise ValueError("Target, group, and acquisition columns cannot contain missing values.")
-    if frame.groupby([group_column, acquisition_column], observed=True)[target_column].nunique().gt(1).any():
+    inconsistent = frame.groupby(
+        [group_column, acquisition_column], observed=True
+    )[target_column].nunique().gt(1).any()
+    if inconsistent:
         raise ValueError("Each acquisition must have exactly one ground-truth target label.")
     for held_out_group in sorted(frame[group_column].unique(), key=str):
         train = frame.loc[frame[group_column] != held_out_group].copy()
@@ -91,7 +94,10 @@ def leave_one_group_out(
         frame, group_column, target_column, acquisition_column
     ):
         if train[target_column].nunique() < 2:
-            LOGGER.warning("Skipping held-out group %s: training partition has fewer than two classes", group)
+            LOGGER.warning(
+                "Skipping held-out group %s: training partition has fewer than two classes",
+                group,
+            )
             skipped_groups.append(group)
             continue
         imputer = SimpleImputer(strategy="median")
@@ -136,7 +142,9 @@ def leave_one_group_out(
         raise ValueError("No valid grouped folds could be evaluated.")
     window_frame = pd.DataFrame(predictions)
     acquisition_predictions: list[dict[str, Any]] = []
-    for (group, acquisition), subset in window_frame.groupby(["group", acquisition_column], sort=True):
+    for (group, acquisition), subset in window_frame.groupby(
+        ["group", acquisition_column], sort=True
+    ):
         truth_values = subset["y_true"].unique()
         if len(truth_values) != 1:
             raise ValueError(f"Inconsistent true labels within acquisition {acquisition}.")
@@ -161,7 +169,9 @@ def leave_one_group_out(
         "model": model_name,
         "model_parameters": params,
         "domain_adaptation": adaptation,
-        "adaptation_semantics": "transductive_unlabeled_target_features" if adaptation == "coral" else "none",
+        "adaptation_semantics": (
+            "transductive_unlabeled_target_features" if adaptation == "coral" else "none"
+        ),
         "split": "leave_one_group_out",
         "primary_unit": "acquisition_majority_vote",
         "groups_evaluated": sorted(window_frame["group"].unique(), key=str),
@@ -203,10 +213,19 @@ def create_run_manifest(
             "gpu_names": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
         }
     except ImportError:
-        accelerator = {"torch": None, "cuda_available": False, "cuda_version": None, "gpu_names": []}
+        accelerator = {
+            "torch": None,
+            "cuda_available": False,
+            "cuda_version": None,
+            "gpu_names": [],
+        }
 
     return {
-        "run_id": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8],
+        "run_id": (
+            datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            + "-"
+            + uuid.uuid4().hex[:8]
+        ),
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "git_commit": git_commit(root),
         "software_version": "0.1.0",
@@ -228,7 +247,8 @@ def create_run_manifest(
         "warnings": warnings or [],
         "limitations": [
             "A successful software run is not evidence of scientific validity.",
-            "Multimodal fusion is prohibited until acquisition pairing and synchronization are verified.",
+            "Multimodal fusion is prohibited until acquisition pairing and synchronization "
+            "are verified.",
         ],
     }
 
