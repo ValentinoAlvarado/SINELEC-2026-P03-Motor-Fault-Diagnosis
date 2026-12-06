@@ -7,10 +7,10 @@ import json
 import logging
 from pathlib import Path
 
-import pandas as pd
 
 from p03.config import find_project_root, load_yaml_config
 from p03.models.autogluon_trainer import run_autogluon_experiments
+from p03.schemas import read_feature_table
 
 LOGGER = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ def main() -> int:
         )
         return 2
     try:
-        frame = pd.read_csv(feature_path)
+        frame = read_feature_table(feature_path, config['autogluon'].get('target_column', 'severity'))
         results, manifest_path = run_autogluon_experiments(
             root, config, frame, feature_path
         )
