@@ -172,6 +172,9 @@ def train_autogluon_lolo(
         raise ValueError("num_bag_folds must be >= 2 for acquisition-grouped bagging.")
     if stack_levels < 0:
         raise ValueError("num_stack_levels cannot be negative.")
+    label_count_threshold = int(settings.get("label_count_threshold", 1))
+    if label_count_threshold < 1:
+        raise ValueError("label_count_threshold must be a positive integer.")
     if frame[group_column].nunique() < 2:
         raise ValueError("LOLO requires at least two distinct operating loads.")
 
@@ -228,9 +231,11 @@ def train_autogluon_lolo(
             problem_type=str(settings["problem_type"]),
             eval_metric=str(settings["eval_metric"]),
             path=str(predictor_path),
-            learner_kwargs={"ignored_columns": ["__ag_acquisition_group__"]},
+            learner_kwargs={
+                "ignored_columns": ["__ag_acquisition_group__"],
+                "label_count_threshold": label_count_threshold,
+            },
             verbosity=int(settings.get("verbosity", 0)),
-            label_count_threshold=1,
         )
         random.seed(seed + fold_index)
         np.random.seed(seed + fold_index)
