@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 from p03.config import find_project_root, load_yaml_config
 from p03.experiment import create_run_manifest, leave_one_group_out, write_run_manifest
@@ -40,10 +41,12 @@ def main() -> None:
                 adaptation=adaptation,
                 coral_regularization=float(config["experiment"].get("coral_regularization", 1e-6)),
             )
-    manifest = create_run_manifest(
-        root, config, [{"path": str(feature_path.relative_to(root)), "sha256": sha256_file(feature_path), "modality": "derived_feature_table"}],
-        "completed", results,
-    )
+    source_records = [{"path": str(feature_path), "sha256": sha256_file(feature_path), "role": "derived_feature_table"}]
+    for manifest_key in ("vibration_manifest", "current_manifest"):
+        source_manifest_path = root / config["data"][manifest_key]
+        source_data = yaml.safe_load(source_manifest_path.read_text(encoding="utf-8"))["dataset"]
+        source_records.append({"dataset_id": source_data["id"], "doi": source_data.get("doi"), "version": source_data.get("version"), "license": source_data.get("license"), "source_url": source_data.get("source_url"), "pairing_status": source_data.get("pairing", {}).get("status")})
+    manifest = create_run_manifest(root, config, source_records, "completed", results)
     output = write_run_manifest(root / config["paths"]["outputs_dir"], manifest)
     (output.parent / "metrics.json").write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
     print(json.dumps({"run_id": manifest["run_id"], "manifest": str(output)}, indent=2))
