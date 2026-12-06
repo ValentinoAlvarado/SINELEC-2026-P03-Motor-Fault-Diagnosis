@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from p03.data_audit import sha256_file
 from p03.experiment import create_run_manifest, iter_leave_one_group_out, leave_one_group_out, write_run_manifest
@@ -344,16 +345,25 @@ def run_autogluon_experiments(
         (model_root / modality / "comparison.json").write_text(
             json.dumps(modality_result["comparison"], indent=2), encoding="utf-8"
         )
+    data_sources = [{
+        "path": str(feature_table_path.relative_to(root)),
+        "sha256": sha256_file(feature_table_path),
+        "role": "derived_feature_table",
+    }]
+    for source_manifest in config["data"].get("source_manifests", []):
+        source_path = root / source_manifest
+        source_payload = yaml.safe_load(source_path.read_text(encoding="utf-8"))["dataset"]
+        data_sources.append({
+            "manifest_path": str(source_path.relative_to(root)),
+            "dataset_id": source_payload.get("id"),
+            "doi": source_payload.get("doi"),
+            "version": source_payload.get("version"),
+            "license": source_payload.get("license"),
+            "source_url": source_payload.get("source_url"),
+            "pairing_status": source_payload.get("pairing", {}).get("status"),
+        })
     manifest = create_run_manifest(
-        root,
-        config,
-        [{
-            "path": str(feature_table_path.relative_to(root)),
-            "sha256": sha256_file(feature_table_path),
-            "role": "derived_feature_table",
-        }],
-        "completed",
-        {"autogluon": results},
+        root, config, data_sources, "completed", {"autogluon": results}
     )
     manifest["run_id"] = run_id
     manifest["models"] = ["autogluon_tabular"]
