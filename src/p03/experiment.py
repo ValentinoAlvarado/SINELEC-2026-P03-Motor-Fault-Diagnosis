@@ -9,7 +9,7 @@ import subprocess
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import pandas as pd
 import sklearn
@@ -23,6 +23,33 @@ from p03.metrics import classification_metrics
 from p03.domain_adaptation import coral_align
 
 LOGGER = logging.getLogger(__name__)
+
+
+def iter_leave_one_group_out(
+    frame: pd.DataFrame,
+    group_column: str,
+    target_column: str,
+    acquisition_column: str,
+) -> Iterator[tuple[Any, pd.DataFrame, pd.DataFrame]]:
+    """Yield the project's exact Leave-One-Load-Out train/test partitions.
+
+    Acquisition identity is scoped to its operating group. Every window from an
+    acquisition remains in one partition; labels are checked before yielding.
+    """
+    required = {group_column, target_column, acquisition_column}
+    missing = sorted(required.difference(frame.columns))
+    if missing:
+        raise ValueError(f"Missing required columns for LOLO: {missing}")
+    if frame.empty or frame[group_column].nunique() < 2:
+        raise ValueError("At least two distinct operating groups are required.")
+    if frame[[target_column, group_column, acquisition_column]].isna().any().any():
+        raise ValueError("Target, group, and acquisition columns cannot contain missing values.")
+    if frame.groupby([group_column, acquisition_column], observed=True)[target_column].nunique().gt(1).any():
+        raise ValueError("Each acquisition must have exactly one ground-truth target label.")
+    for held_out_group in sorted(frame[group_column].unique(), key=str):
+        train = frame.loc[frame[group_column] != held_out_group].copy()
+        test = frame.loc[frame[group_column] == held_out_group].copy()
+        yield held_out_group, train, test
 
 
 def git_commit(root: Path) -> str | None:
@@ -57,18 +84,12 @@ def leave_one_group_out(
     missing = sorted(required.difference(frame.columns))
     if missing:
         raise ValueError(f"Missing required columns: {missing}")
-    if frame.empty or frame[group_column].nunique() < 2:
-        raise ValueError("At least two distinct groups are required.")
-    if frame[[target_column, group_column, acquisition_column]].isna().any().any():
-        raise ValueError("Target, group, and acquisition columns cannot contain missing values.")
-    if frame.groupby([group_column, acquisition_column], observed=True)[target_column].nunique().gt(1).any():
-        raise ValueError("Each acquisition must have exactly one ground-truth target label.")
 
     predictions: list[dict[str, Any]] = []
     skipped_groups: list[Any] = []
-    for group in sorted(frame[group_column].unique(), key=str):
-        train = frame[frame[group_column] != group]
-        test = frame[frame[group_column] == group]
+    for group, train, test in iter_leave_one_group_out(
+        frame, group_column, target_column, acquisition_column
+    ):
         if train[target_column].nunique() < 2:
             LOGGER.warning("Skipping held-out group %s: training partition has fewer than two classes", group)
             skipped_groups.append(group)
