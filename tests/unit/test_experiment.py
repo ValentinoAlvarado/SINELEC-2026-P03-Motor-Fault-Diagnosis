@@ -26,6 +26,15 @@ def test_grouped_evaluation_holds_out_entire_groups_and_weights_acquisitions() -
     assert result["primary_unit"] == "acquisition_majority_vote"
 
 
+def test_coral_is_applied_only_as_unlabeled_target_adaptation() -> None:
+    result = leave_one_group_out(
+        _frame(), ["rms", "kurtosis"], "severity", "load_w", "extra_trees", 42,
+        adaptation="coral",
+    )
+    assert result["domain_adaptation"] == "coral"
+    assert result["adaptation_semantics"] == "transductive_unlabeled_target_features"
+
+
 def test_reject_single_group() -> None:
     frame = pd.DataFrame({
         "x": [1, 2], "y": [0, 1], "group": [1, 1], "acquisition_id": ["a", "b"]
