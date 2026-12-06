@@ -315,7 +315,7 @@ def train_autogluon_lolo(
         "configuration": {
             key: settings[key] for key in (
                 "problem_type", "eval_metric", "presets", "time_limit_seconds",
-                "num_bag_folds", "num_stack_levels", "num_cpus",
+                "num_bag_folds", "num_stack_levels", "num_cpus", "label_count_threshold",
             )
         },
         "seed_note": (
