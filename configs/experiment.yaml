@@ -11,6 +11,7 @@ paths:
   raw_dir: data/raw
   interim_dir: data/interim
   processed_dir: data/processed
+  external_dir: data/external
   outputs_dir: outputs
 
 data:
@@ -24,14 +25,21 @@ signal:
   window_samples: 1000
   overlap_fraction: 0.5
   remove_mean: true
-  vibration_features: [rms, kurtosis, crest_factor, skewness, spectral_energy]
-  current_features: [rms, kurtosis, crest_factor, skewness, spectral_energy]
 
 experiment:
   run_name: severity_load_transfer
   split_strategy: leave_one_load_out
   target_labels: severity
+  group_column: load_w
+  acquisition_column: acquisition_id
   models: [extra_trees, svm_rbf]
+  model_parameters:
+    extra_trees:
+      n_estimators: 300
+      min_samples_leaf: 1
+    svm_rbf:
+      C: 1.0
+      gamma: scale
   fusion_modes: [early, late]
   domain_adaptation: [none, coral]
   save_models: true
@@ -42,3 +50,4 @@ quality:
   require_acquisition_pairing_for_fusion: true
   require_time_sync_for_sample_level_fusion: true
   synthetic_data_is_not_scientific_evidence: true
+  primary_metric_unit: acquisition
