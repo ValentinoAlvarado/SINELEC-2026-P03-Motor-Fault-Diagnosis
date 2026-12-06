@@ -14,7 +14,12 @@ import pandas as pd
 import yaml
 
 from p03.data_audit import sha256_file
-from p03.experiment import create_run_manifest, iter_leave_one_group_out, leave_one_group_out, write_run_manifest
+from p03.experiment import (
+    create_run_manifest,
+    iter_leave_one_group_out,
+    leave_one_group_out,
+    write_run_manifest,
+)
 from p03.metrics import classification_metrics
 
 LOGGER = logging.getLogger(__name__)
@@ -23,10 +28,19 @@ PROTECTED_COLUMNS = {
     "severity", "load_w", "acquisition_id", "window_index",
     "__ag_acquisition_group__",
 }
-LEAKAGE_NAME_FRAGMENTS = ("severity", "target", "label", "timestamp", "future_", "post_prediction", "after_prediction", "acquisition", "file_id", "filename", "sample_index", "window_index", "load_w")
+LEAKAGE_NAME_FRAGMENTS = (
+    "severity", "target", "label", "timestamp", "future_", "post_prediction",
+    "after_prediction", "acquisition", "file_id", "filename", "sample_index",
+    "window_index", "load_w",
+)
 
 
-def _resolve_features(frame: pd.DataFrame, modality: str, settings: dict[str, Any], protected_columns: set[str]) -> list[str]:
+def _resolve_features(
+    frame: pd.DataFrame,
+    modality: str,
+    settings: dict[str, Any],
+    protected_columns: set[str],
+) -> list[str]:
     """Resolve explicitly declared modality features; never infer predictors by dtype."""
     explicit = list(settings.get("feature_columns", []))
     prefixes = tuple(settings.get("feature_prefixes", []))
@@ -46,11 +60,18 @@ def _resolve_features(frame: pd.DataFrame, modality: str, settings: dict[str, An
         raise ValueError(f"Configured {modality} features are absent: {missing}")
     forbidden = PROTECTED_COLUMNS | protected_columns | set(settings.get("forbidden_columns", []))
     leaked = sorted(forbidden.intersection(selected))
-    suspicious = sorted(column for column in selected if any(fragment in column.lower() for fragment in LEAKAGE_NAME_FRAGMENTS))
+    suspicious = sorted(
+        column
+        for column in selected
+        if any(fragment in column.lower() for fragment in LEAKAGE_NAME_FRAGMENTS)
+    )
     leaked = sorted(set(leaked).union(suspicious))
     if leaked:
         raise ValueError(f"Forbidden identifier/target/group/future columns selected: {leaked}")
-    non_numeric = [column for column in selected if not pd.api.types.is_numeric_dtype(frame[column])]
+    non_numeric = [
+        column for column in selected
+        if not pd.api.types.is_numeric_dtype(frame[column])
+    ]
     if non_numeric:
         raise ValueError(f"AutoGluon modality features must be numeric: {non_numeric}")
     if np.isinf(frame[selected].to_numpy(dtype=float, na_value=np.nan)).any():
@@ -76,7 +97,10 @@ def validate_autogluon_dataset(
         raise ValueError("Target, load group and acquisition ID cannot contain nulls.")
     if frame[target_column].nunique() < 2:
         raise ValueError("Severity classification requires at least two target classes.")
-    if frame.groupby([group_column, acquisition_column], observed=True)[target_column].nunique().gt(1).any():
+    inconsistent = frame.groupby(
+        [group_column, acquisition_column], observed=True
+    )[target_column].nunique().gt(1).any()
+    if inconsistent:
         raise ValueError("An acquisition contains inconsistent severity labels.")
     protected = {target_column, group_column, acquisition_column}
     return {
@@ -87,7 +111,9 @@ def validate_autogluon_dataset(
 
 def _make_group_key(load_value: Any, acquisition_id: Any) -> str:
     """Build an acquisition identity scoped to its operating load."""
-    return f"{type(load_value).__name__}:{load_value!s}::{type(acquisition_id).__name__}:{acquisition_id!s}"
+    load_key = f"{type(load_value).__name__}:{load_value!s}"
+    acquisition_key = f"{type(acquisition_id).__name__}:{acquisition_id!s}"
+    return f"{load_key}::{acquisition_key}"
 
 
 def _aggregate_acquisition_predictions(
@@ -167,7 +193,9 @@ def train_autogluon_lolo(
         test_data = test[feature_columns].copy()
         train_data["__ag_acquisition_group__"] = [
             _make_group_key(load, acquisition)
-            for load, acquisition in zip(train[group_column], train[acquisition_column], strict=True)
+            for load, acquisition in zip(
+                train[group_column], train[acquisition_column], strict=True
+            )
         ]
         test_groups = {
             _make_group_key(load, acquisition)
@@ -259,7 +287,9 @@ def train_autogluon_lolo(
         "eval_metric": settings["eval_metric"],
         "feature_columns": feature_columns,
         "split": "leave_one_load_out",
-        "inner_validation": "AutoGluon LeaveOneGroupOut bagging grouped by acquisition within training loads",
+        "inner_validation": (
+            "AutoGluon LeaveOneGroupOut bagging grouped by acquisition within training loads"
+        ),
         "inner_selection_metric_unit": "window",
         "primary_unit": "acquisition_majority_vote",
         "n_acquisitions": int(len(acquisition_predictions)),
@@ -271,7 +301,9 @@ def train_autogluon_lolo(
         "labels": metrics["labels"],
         "per_class": metrics["per_class"],
         "folds": fold_records,
-        "feature_importance_status": "not_computed: no independent feature-importance validation protocol configured",
+        "feature_importance_status": (
+            "not_computed: no independent feature-importance validation protocol configured"
+        ),
         "window_predictions_path": str(output_dir / "window_predictions.csv"),
         "acquisition_predictions_path": str(output_dir / "acquisition_predictions.csv"),
         "configuration": {
@@ -287,7 +319,9 @@ def train_autogluon_lolo(
         "runtime": {"python": platform.python_version(), "platform": platform.platform()},
     }
     import json
-    (output_dir / "metrics.json").write_text(json.dumps(result, indent=2, default=str), encoding="utf-8")
+    (output_dir / "metrics.json").write_text(
+        json.dumps(result, indent=2, default=str), encoding="utf-8"
+    )
     return result
 
 
