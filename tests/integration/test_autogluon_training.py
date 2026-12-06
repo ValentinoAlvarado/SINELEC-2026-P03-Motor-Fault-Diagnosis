@@ -107,6 +107,7 @@ def test_training_uses_grouped_outer_folds_and_persists_outputs(tmp_path, monkey
 
     ag = types.ModuleType("autogluon")
     ag.__version__ = "1.6.1"
+    ag.__path__ = []
     tabular = types.ModuleType("autogluon.tabular")
     tabular.TabularPredictor = FakePredictor
     monkeypatch.setitem(sys.modules, "autogluon", ag)
@@ -123,6 +124,7 @@ def test_training_uses_grouped_outer_folds_and_persists_outputs(tmp_path, monkey
 
     assert result["split"] == "leave_one_load_out"
     assert result["n_acquisitions"] == 12
+    assert "recall" in result["per_class"]["healthy"]
     assert len(calls["fit"]) == 3
     assert len(calls["predict"]) == 3
     assert all(len(args) == 0 for args, _ in calls["leaderboard"])
