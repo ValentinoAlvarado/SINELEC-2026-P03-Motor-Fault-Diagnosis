@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import platform
+import random
 import uuid
 from pathlib import Path
 from typing import Any
@@ -180,6 +181,8 @@ def train_autogluon_lolo(
             verbosity=int(settings.get("verbosity", 0)),
             label_count_threshold=1,
         )
+        random.seed(seed + fold_index)
+        np.random.seed(seed + fold_index)
         predictor.fit(
             train_data=train_data,
             time_limit=int(settings["time_limit_seconds"]),
@@ -188,7 +191,6 @@ def train_autogluon_lolo(
             num_stack_levels=stack_levels,
             num_cpus=settings.get("num_cpus", "auto"),
             num_gpus=0,
-            random_seed=seed,
         )
 
         # leaderboard() without test_data reports grouped internal validation scores only.
@@ -254,7 +256,7 @@ def train_autogluon_lolo(
             )
         },
         "seed_note": (
-            f"Project seed {seed} is recorded and passed as random_seed; deterministic "
+            f"Project seed {seed} seeds Python and NumPy; deterministic "
             "behavior is not guaranteed across all AutoGluon model backends."
         ),
         "runtime": {"python": platform.python_version(), "platform": platform.platform()},
