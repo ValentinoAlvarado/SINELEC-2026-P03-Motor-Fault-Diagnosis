@@ -20,3 +20,5 @@ def test_single_notebook_is_valid_orchestrator_without_placeholders() -> None:
     assert "NotImplementedError" not in code
     assert "leave_one_group_out" in code
     assert "validate_feature_table" in code
+    assert "RUN_AUTOGLUON = False" in code
+    assert "run_autogluon_experiments" in code
