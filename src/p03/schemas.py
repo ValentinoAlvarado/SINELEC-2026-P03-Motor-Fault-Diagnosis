@@ -11,7 +11,11 @@ def validate_feature_table(
     group_column: str = "load_w",
     acquisition_column: str = "acquisition_id",
 ) -> list[str]:
-    """Validate feature-table identity, labels, numeric features, and finite values."""
+    """Validate feature-table identity, labels, numeric features, and finite values.
+
+    Missing numeric feature values are permitted because imputation is fitted
+    inside each training fold. Infinite values and inconsistent labels are not.
+    """
     required = {target_column, group_column, acquisition_column}
     missing = sorted(required.difference(frame.columns))
     if missing:
@@ -28,8 +32,6 @@ def validate_feature_table(
     ]
     if not feature_columns:
         raise ValueError("No numeric feature columns were found.")
-    if not frame[feature_columns].map(lambda value: pd.notna(value) and pd.api.types.is_number(value)).all().all():
-        raise ValueError("Feature values must be numeric or missing; strings are not accepted.")
     if frame[feature_columns].isin([float("inf"), float("-inf")]).any().any():
         raise ValueError("Feature table contains infinite values.")
     return feature_columns
