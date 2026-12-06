@@ -44,14 +44,15 @@ def extract_features(window: np.ndarray, sampling_rate_hz: float) -> dict[str, f
     frequencies = np.fft.rfftfreq(centered.size, d=1.0 / sampling_rate_hz)
     total_energy = float(np.sum(spectrum))
     spectral_centroid = float(np.sum(frequencies * spectrum) / total_energy) if total_energy else 0.0
+    is_constant = bool(np.std(values) == 0)
     return {
         "mean": float(np.mean(values)),
         "std": float(np.std(values, ddof=1)),
         "rms": rms,
         "peak": peak,
         "crest_factor": float(peak / rms) if rms > 0 else 0.0,
-        "kurtosis_fisher": float(kurtosis(values, fisher=True, bias=False)),
-        "skewness": float(skew(values, bias=False)),
+        "kurtosis_fisher": 0.0 if is_constant else float(kurtosis(values, fisher=True, bias=False)),
+        "skewness": 0.0 if is_constant else float(skew(values, bias=False)),
         "spectral_energy": total_energy,
         "spectral_centroid_hz": spectral_centroid,
     }
