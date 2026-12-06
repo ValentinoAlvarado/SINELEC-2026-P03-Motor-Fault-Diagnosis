@@ -19,7 +19,7 @@ autogluon:
   problem_type: multiclass
   eval_metric: f1_macro
   presets: medium_quality
-  time_limit_seconds: 600
+  time_limit_seconds: 240
   num_bag_folds: 3
   label_count_threshold: 1
   num_stack_levels: 0
