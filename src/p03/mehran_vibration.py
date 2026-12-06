@@ -40,7 +40,7 @@ def _metadata(member: str) -> dict[str, Any] | None:
     if not match or "bearing-faults/" not in normalized.lower():
         return None
     return {
-        "severity": float(match.group("severity")),
+        "severity": match.group("severity"),
         "fault_location": match.group("location").lower(),
         "load_w": int(match.group("load")),
     }

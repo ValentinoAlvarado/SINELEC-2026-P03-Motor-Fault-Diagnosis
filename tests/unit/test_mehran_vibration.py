@@ -13,7 +13,7 @@ from p03.mehran_vibration import build_vibration_feature_table, _metadata
 
 def test_metadata_parses_fault_filename_and_excludes_healthy() -> None:
     labels = _metadata("fm6xzxnf36-2/0.7mm-bearing-faults/0.7outer-300watt-PzsIeS.csv")
-    assert labels == {"severity": 0.7, "fault_location": "outer", "load_w": 300}
+    assert labels == {"severity": "0.7", "fault_location": "outer", "load_w": 300}
     assert _metadata("fm6xzxnf36-2/Healthy bearing data/Healthy with pulley.csv") is None
 
 
@@ -36,7 +36,8 @@ def test_build_feature_table_from_small_zip(tmp_path) -> None:
     )
     assert len(frame) == 5
     assert frame["acquisition_id"].nunique() == 1
-    assert set(frame["severity"]) == {0.7}
+    assert set(frame["severity"]) == {"0.7"}
+    assert frame["severity"].dtype == object
     assert set(frame["load_w"]) == {100}
     assert audit["n_fault_csvs"] == 1
     assert audit["n_excluded_csvs"] == 1
