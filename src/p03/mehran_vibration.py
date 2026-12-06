@@ -155,6 +155,20 @@ def build_vibration_feature_table(
     observed_loads = set(frame["load_w"].astype(int).unique())
     expected_severities = {0.7, 0.9, 1.1, 1.3, 1.5, 1.7}
     observed_severities = set(frame["severity"].astype(float).unique())
+    observed_design = set(
+        zip(
+            frame["severity"].astype(float),
+            frame["fault_location"].astype(str),
+            frame["load_w"].astype(int),
+            strict=True,
+        )
+    )
+    expected_design = {
+        (severity, location, load)
+        for severity in expected_severities
+        for location in ("inner", "outer")
+        for load in expected_loads
+    }
     summary = {
         "dataset": "Mehran UET Triaxial Bearing Vibration Dataset",
         "source_doi": "10.17632/fm6xzxnf36.2",
@@ -172,6 +186,7 @@ def build_vibration_feature_table(
         "complete_expected_design": (
             observed_loads == expected_loads
             and observed_severities == expected_severities
+            and observed_design == expected_design
             and frame.groupby(["severity", "fault_location", "load_w"])["acquisition_id"].nunique().eq(1).all()
             and frame["acquisition_id"].nunique() == 36
         ),
