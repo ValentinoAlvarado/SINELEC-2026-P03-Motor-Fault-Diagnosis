@@ -47,7 +47,9 @@ def test_reject_single_group() -> None:
 
 def test_reject_inconsistent_labels_within_acquisition() -> None:
     frame = _frame()
-    frame.loc[1, "severity"] = "healthy"
+    # Make rows 0 and 1 belong to the same acquisition but retain
+    # their conflicting healthy/severe labels.
+    frame.loc[1, "acquisition_id"] = frame.loc[0, "acquisition_id"]
     with pytest.raises(ValueError):
         leave_one_group_out(frame, ["rms"], "severity", "load_w", "extra_trees", 42)
 
