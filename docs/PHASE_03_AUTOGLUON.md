@@ -59,7 +59,7 @@ La dependencia se instala mediante el extra opcional:
 python -m pip install -e ".[autogluon]"
 ```
 
-La configuración inicial utiliza medium_quality, 600 segundos por fold, tres folds de bagging agrupado, cero niveles de stacking y CPU. El número de folds internos y niveles de stacking son configurables en YAML, pero bagging agrupado es obligatorio.
+La configuración inicial utiliza medium_quality, 600 segundos por fold, bagging agrupado activado con num_bag_folds=3, cero niveles de stacking y CPU. Al utilizar groups, AutoGluon documenta LeaveOneGroupOut; el número real de particiones internas corresponde al número de adquisiciones únicas y no necesariamente al valor nominal 3. El número de folds internos y niveles de stacking son configurables en YAML, pero bagging agrupado es obligatorio.
 
 AutoGluon 1.6.1 documenta soporte para Python 3.13 y Windows. La compatibilidad de la instalación efectiva debe comprobarse en el entorno Windows del repositorio. No se instaló ni modificó Python o PyTorch.
 
