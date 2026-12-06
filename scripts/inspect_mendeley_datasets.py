@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,19 +28,28 @@ class MendeleyAPIError(RuntimeError):
 
 
 def _get_json(url: str, timeout: int = 45) -> Any:
-    request = Request(
-        url,
-        headers={
-            "Accept": "application/vnd.mendeley-public-dataset.1+json, application/json",
-            "User-Agent": "SINELEC-2026-P03/0.1 (public research metadata audit)",
-        },
-    )
+    headers = {
+        "Accept": "application/vnd.mendeley-public-dataset.1+json, application/json",
+        "User-Agent": "SINELEC-2026-P03/0.1 (research metadata audit)",
+    }
+    token = os.environ.get("MENDELEY_ACCESS_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = Request(url, headers=headers)
     try:
         with urlopen(request, timeout=timeout) as response:
             if response.status != 200:
                 raise MendeleyAPIError(f"Unexpected HTTP status {response.status}: {url}")
             return json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except HTTPError as exc:
+        if exc.code == 401:
+            raise MendeleyAPIError(
+                "Mendeley Data REST API requires an OAuth2/OIDC access token. "
+                "Set MENDELEY_ACCESS_TOKEN in this PowerShell session, or use the "
+                "public OAI-PMH harvesting route; anonymous REST access is not supported."
+            ) from exc
+        raise MendeleyAPIError(f"HTTP {exc.code} while requesting {url}") from exc
+    except (URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise MendeleyAPIError(f"Could not retrieve valid JSON from {url}: {exc}") from exc
 
 
@@ -47,7 +57,10 @@ def inspect_dataset(dataset_id: str, version: int) -> dict[str, Any]:
     """Retrieve dataset metadata and all public file metadata for one fixed version."""
     query = urlencode({"version": version})
     dataset_url = f"{API_ROOT}/{dataset_id}?{query}"
-    files_url = f"{API_ROOT}/publics/{dataset_id}/files?{query}&$start=0&$limit=500"
+    files_url = (
+        f"https://api.data.mendeley.com/datasets/publics/{dataset_id}/files"
+        f"?{query}&$start=0&$limit=500"
+    )
     metadata = _get_json(dataset_url)
     files_payload = _get_json(files_url)
 
