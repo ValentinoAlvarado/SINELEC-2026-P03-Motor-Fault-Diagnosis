@@ -107,7 +107,7 @@ No se debe incluir información posterior al instante de predicción. Si el pipe
 
 ### Configuración conservadora
 
-El preset inicial es `medium_quality`, límite de 600 s por fold, tres folds de bagging agrupado y cero niveles de stacking. Los valores se pueden cambiar en YAML, pero no se permite desactivar el agrupamiento de adquisiciones. La API documentada de AutoGluon expone `groups` para controlar los índices de bagging mediante LeaveOneGroupOut; esta funcionalidad se considera experimental por el propio proyecto AutoGluon y debe probarse con los datos reales.
+El preset inicial es `medium_quality`, límite de 600 s por fold, bagging agrupado activado (num_bag_folds=3) y cero niveles de stacking. Al proporcionar groups, AutoGluon documenta LeaveOneGroupOut: el número real de particiones internas depende del número de adquisiciones únicas del fold exterior, no del valor nominal 3.. Los valores se pueden cambiar en YAML, pero no se permite desactivar el agrupamiento de adquisiciones. La API documentada de AutoGluon expone `groups` para controlar los índices de bagging mediante LeaveOneGroupOut; esta funcionalidad se considera experimental por el propio proyecto AutoGluon y debe probarse con los datos reales.
 
 AutoGluon no expone un argumento público superior `random_seed` en la API fijada. El proyecto registra la semilla y siembra Python/NumPy antes de cada fit, pero no promete determinismo de todos los backends.
 
