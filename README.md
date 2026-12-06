@@ -66,3 +66,51 @@ Los manifiestos registran metadatos publicados. Aún debe validarse inventario, 
 ## Reproducibilidad y límites
 
 Cada experimento crea un directorio único con manifiesto JSON y hash del CSV derivado. Las pruebas sintéticas validan software, no desempeño científico. No se publicará una comparación de modelos sin datos reales y particiones auditadas.
+
+
+## AutoGluon Tabular (opcional)
+
+AutoGluon se integra como motor adicional, sin sustituir Extra Trees ni SVM-RBF. La dependencia se instala solo cuando se desea ejecutar esta integración:
+
+```powershell
+python -m pip install -e ".[autogluon]"
+python -m pip check
+python -m pytest -q
+python scripts/train_autogluon.py --config configs/autogluon.yaml
+```
+
+El extra fija `autogluon.tabular==1.6.1`. La documentación oficial de AutoGluon 1.6.1 declara compatibilidad con Python 3.10–3.13 y Windows. La instalación debe verificarse en el entorno virtual real del repositorio; este cambio no instala ni actualiza paquetes globales.
+
+### Contrato experimental
+
+- Target: `severity`; problema explícito: clasificación multiclase; métrica de selección interna: `f1_macro`.
+- Un predictor independiente por modalidad (`vibration`, `current`) y por fold exterior.
+- Los folds exteriores son los mismos Leave-One-Load-Out usados por `p03.experiment.iter_leave_one_group_out`.
+- El parámetro `groups` de AutoGluon recibe una clave compuesta de carga + adquisición. Su bagging interno utiliza LeaveOneGroupOut para mantener todas las ventanas de una adquisición juntas. Se exige bagging agrupado (al menos dos folds) y se rechaza un fold si faltan clases en el entrenamiento.
+- El conjunto de carga retenido solo se utiliza para predicción final y métricas científicas. No se entrega a `fit` ni a `leaderboard`.
+- Los predictores no reciben `load_w`, `acquisition_id` ni `window_index` como features.
+- La selección de variables es explícita en `configs/autogluon.yaml`: se deben declarar columnas exactas o prefijos por modalidad. No se seleccionan automáticamente todas las columnas numéricas.
+- Los baselines Extra Trees y SVM-RBF se ejecutan sobre las mismas columnas y los mismos folds LOLO, sin CORAL, para la comparación pareada.
+- Se exportan leaderboard interno de validación por fold, predicciones por ventana, predicciones agregadas por adquisición, métricas y manifiesto. La importancia de variables no se calcula sobre el test.
+
+### Preparación de la tabla
+
+La tabla `data/processed/features.csv` debe contener al menos:
+
+- `severity`: etiqueta de severidad.
+- `load_w`: grupo de carga exterior.
+- `acquisition_id`: identidad del ensayo.
+- Columnas numéricas de vibración con prefijo `vibration__`.
+- Columnas numéricas de corriente con prefijo `current__`.
+
+No se debe incluir información posterior al instante de predicción. Si el pipeline de características todavía no produce esos prefijos, adapta el constructor de la tabla y documenta esa transformación; no renombres variables arbitrariamente para sortear la validación.
+
+### Configuración conservadora
+
+El preset inicial es `medium_quality`, límite de 600 s por fold, tres folds de bagging agrupado y cero niveles de stacking. Los valores se pueden cambiar en YAML, pero no se permite desactivar el agrupamiento de adquisiciones. La API documentada de AutoGluon expone `groups` para controlar los índices de bagging mediante LeaveOneGroupOut; esta funcionalidad se considera experimental por el propio proyecto AutoGluon y debe probarse con los datos reales.
+
+AutoGluon no expone un argumento público superior `random_seed` en la API fijada. El proyecto registra la semilla y siembra Python/NumPy antes de cada fit, pero no promete determinismo de todos los backends.
+
+### Estado de datos
+
+La configuración inicial busca prefijos explícitos, pero el repositorio aún no contiene una tabla de características real. Por ello, el comando termina con `BLOCKED` y código de salida 2 sin generar modelos ni métricas. No se ejecutan fusión multimodal ni CORAL con AutoGluon.
