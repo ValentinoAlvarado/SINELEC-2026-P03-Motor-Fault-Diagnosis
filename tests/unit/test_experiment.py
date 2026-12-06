@@ -1,26 +1,41 @@
-"""Tests for grouped model evaluation and provenance."""
+"""Tests for grouped load-transfer evaluation and provenance."""
 
-import numpy as np
 import pandas as pd
 import pytest
 
 from p03.experiment import leave_one_group_out
 
 
-def test_grouped_evaluation_holds_out_entire_groups() -> None:
-    frame = pd.DataFrame({
+def _frame() -> pd.DataFrame:
+    return pd.DataFrame({
         "rms": [0.1, 0.2, 0.8, 0.9, 0.15, 0.85],
         "kurtosis": [1, 1.1, 3, 3.1, 1.2, 3.2],
         "severity": ["healthy", "healthy", "severe", "severe", "healthy", "severe"],
         "load_w": [100, 100, 200, 200, 300, 300],
+        "acquisition_id": ["a", "a", "b", "b", "c", "c"],
     })
-    result = leave_one_group_out(frame, ["rms", "kurtosis"], "severity", "load_w", "extra_trees", 42)
+
+
+def test_grouped_evaluation_holds_out_entire_groups_and_weights_acquisitions() -> None:
+    result = leave_one_group_out(
+        _frame(), ["rms", "kurtosis"], "severity", "load_w", "extra_trees", 42
+    )
     assert result["split"] == "leave_one_group_out"
     assert set(result["groups_evaluated"]) == {100, 200, 300}
-    assert result["n_predictions"] == len(frame)
+    assert result["n_acquisitions"] == 3
+    assert result["primary_unit"] == "acquisition_majority_vote"
 
 
 def test_reject_single_group() -> None:
-    frame = pd.DataFrame({"x": [1, 2], "y": [0, 1], "group": [1, 1]})
+    frame = pd.DataFrame({
+        "x": [1, 2], "y": [0, 1], "group": [1, 1], "acquisition_id": ["a", "b"]
+    })
     with pytest.raises(ValueError):
         leave_one_group_out(frame, ["x"], "y", "group", "extra_trees", 42)
+
+
+def test_reject_inconsistent_labels_within_acquisition() -> None:
+    frame = _frame()
+    frame.loc[1, "severity"] = "severe"
+    with pytest.raises(ValueError):
+        leave_one_group_out(frame, ["rms"], "severity", "load_w", "extra_trees", 42)
