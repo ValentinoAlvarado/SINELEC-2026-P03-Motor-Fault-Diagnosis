@@ -47,15 +47,9 @@ def test_config_resolves_only_declared_modality_columns() -> None:
     frame = _frame()
     resolved = validate_autogluon_dataset(
         frame,
-        {
-            "vibration": {"feature_prefixes": ["vibration__"]},
-            "current": {"feature_prefixes": ["current__"]},
-        },
+        {"vibration": {"feature_prefixes": ["vibration__"]}},
     )
-    assert resolved == {
-        "vibration": ["vibration__rms"],
-        "current": ["current__rms"],
-    }
+    assert resolved == {"vibration": ["vibration__rms"]}
 
 
 def test_identifier_and_future_columns_cannot_be_predictors() -> None:
@@ -129,11 +123,12 @@ def test_training_uses_grouped_outer_folds_and_persists_outputs(tmp_path, monkey
     assert len(calls["predict"]) == 3
     assert all(len(args) == 0 for args, _ in calls["leaderboard"])
     assert all(
-        call_kwargs["groups"] == "__ag_acquisition_group__"
+        call_kwargs.get("learner_kwargs", {}).get("ignored_columns") == ["__ag_acquisition_group__"]
         for _, call_kwargs, _ in calls["fit"]
     )
+    assert all(fit_kwargs["validation_structure"] == {"group_on": "__ag_acquisition_group__"} for _, _, fit_kwargs in calls["fit"])
     assert all("random_seed" not in fit_kwargs for _, _, fit_kwargs in calls["fit"])
-    assert all(fit_kwargs["num_bag_folds"] == 3 for _, _, fit_kwargs in calls["fit"])
+    assert all(fit_kwargs["num_bag_folds"] == 8 for _, _, fit_kwargs in calls["fit"])
     assert all("tuning_data" not in fit_kwargs for _, _, fit_kwargs in calls["fit"])
     assert all("severity" not in data.columns for data in calls["predict"])
     for train_data, _, _ in calls["fit"]:
@@ -192,10 +187,8 @@ def test_run_manifest_contains_source_hash_and_model_versions(tmp_path, monkeypa
             "target_column": "severity",
             "group_column": "load_w",
             "acquisition_column": "acquisition_id",
-            "modalities": {
-                "vibration": {"feature_prefixes": ["vibration__"]},
-                "current": {"feature_prefixes": ["current__"]},
-            },
+            "enabled_modalities": ["vibration"],
+            "modalities": {"vibration": {"feature_prefixes": ["vibration__"]}},
         },
         "experiment": {
             "models": ["extra_trees"],
@@ -207,9 +200,20 @@ def test_run_manifest_contains_source_hash_and_model_versions(tmp_path, monkeypa
     )
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-    assert set(results) == {"vibration", "current"}
+    assert set(results) == {"vibration"}
     assert manifest["status"] == "completed"
     assert manifest["autogluon_version"] == "1.6.1"
     assert manifest["models"] == ["autogluon_tabular", "extra_trees"]
     assert manifest["data_sources"][0]["sha256"]
     assert manifest["evaluation_protocol"].startswith("Outer Leave-One-Load-Out")
+
+ 
+def test_current_modality_is_rejected_even_if_enabled(tmp_path) -> None:
+    import p03.models.autogluon_trainer as trainer
+
+    frame = _frame()
+    feature_path = tmp_path / "features.csv"
+    frame.to_csv(feature_path, index=False)
+    config = {"autogluon": {"enabled_modalities": ["current"], "modalities": {"current": {"feature_prefixes": ["current__"]}}}}
+    with pytest.raises(ValueError, match="vibration only"):
+        trainer.run_autogluon_experiments(tmp_path, config, frame, feature_path)
