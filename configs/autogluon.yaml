@@ -24,6 +24,7 @@ autogluon:
   num_stack_levels: 0
   num_cpus: auto
   verbosity: 0
+  enabled_modalities: [vibration]
   modalities:
     vibration:
       feature_columns: []
@@ -35,17 +36,6 @@ autogluon:
         - sample_index
         - acquisition_start_time
         - post_prediction_measurement
-    current:
-      feature_columns: []
-      feature_prefixes: [current__]
-      forbidden_columns:
-        - file_id
-        - source_filename
-        - timestamp
-        - sample_index
-        - acquisition_start_time
-        - post_prediction_measurement
-
 experiment:
   models: [extra_trees, svm_rbf]
   model_parameters:
