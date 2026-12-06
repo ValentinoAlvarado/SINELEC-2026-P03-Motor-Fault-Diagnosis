@@ -28,6 +28,9 @@ dev = [
   "ipykernel>=6.29",
   "nbformat>=5.10"
 ]
+autogluon = [
+  "autogluon.tabular==1.6.1"
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
