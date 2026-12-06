@@ -9,8 +9,8 @@ from p03.experiment import leave_one_group_out
 def _frame() -> pd.DataFrame:
     return pd.DataFrame({
         "rms": [0.1, 0.2, 0.8, 0.9, 0.15, 0.85],
-        "kurtosis": [1, 1.1, 3, 3.1, 1.2, 3.2],
-        "severity": ["healthy", "healthy", "severe", "severe", "healthy", "severe"],
+        "kurtosis": [1, 1.1, 3, 3.1, 1.2, 1.3],
+        "severity": ["healthy", "healthy", "severe", "severe", "healthy", "healthy"],
         "load_w": [100, 100, 200, 200, 300, 300],
         "acquisition_id": ["a", "a", "b", "b", "c", "c"],
     })
@@ -22,7 +22,7 @@ def test_grouped_evaluation_holds_out_entire_groups_and_weights_acquisitions() -
     )
     assert result["split"] == "leave_one_group_out"
     assert set(result["groups_evaluated"]) == {100, 200, 300}
-    assert result["n_acquisitions"] == 6
+    assert result["n_acquisitions"] == 3
     assert result["primary_unit"] == "acquisition_majority_vote"
 
 
@@ -49,10 +49,18 @@ def test_reject_inconsistent_labels_within_acquisition() -> None:
     with pytest.raises(ValueError):
         leave_one_group_out(frame, ["rms"], "severity", "load_w", "extra_trees", 42)
 
+
 def test_acquisition_ids_are_scoped_to_load_group() -> None:
     frame = _frame()
     frame["acquisition_id"] = ["same", "a", "same", "b", "same", "c"]
     result = leave_one_group_out(
         frame, ["rms", "kurtosis"], "severity", "load_w", "extra_trees", 42
     )
-    assert result["n_acquisitions"] == 3
+    # "same" identifies three distinct acquisitions because its identity is
+    # scoped by load_w; the other IDs a, b and c are three more acquisitions.
+    assert result["n_acquisitions"] == 6
+    repeated = [
+        item for item in result["acquisition_predictions"]
+        if item["acquisition_id"] == "same"
+    ]
+    assert {item["group"] for item in repeated} == {100, 200, 300}
