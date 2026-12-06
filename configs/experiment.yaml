@@ -40,6 +40,7 @@ experiment:
     svm_rbf:
       C: 1.0
       gamma: scale
+  coral_regularization: 1.0e-6
   fusion_modes: [early, late]
   domain_adaptation: [none, coral]
   save_models: true
