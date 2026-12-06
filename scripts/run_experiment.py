@@ -1,19 +1,13 @@
 """Run grouped load-transfer baselines and optional CORAL from a feature table."""
-
 from __future__ import annotations
-
 import argparse
 import json
 from pathlib import Path
-
-import pandas as pd
 import yaml
-
 from p03.config import find_project_root, load_yaml_config
 from p03.experiment import create_run_manifest, leave_one_group_out, write_run_manifest
-from p03.schemas import validate_feature_table
+from p03.schemas import read_feature_table, validate_feature_table
 from p03.data_audit import sha256_file
-
 
 def main() -> None:
     """Train configured baselines with fold-local preprocessing and optional CORAL."""
@@ -24,12 +18,13 @@ def main() -> None:
     root = find_project_root()
     config = load_yaml_config(args.config, root)
     feature_path = args.features if args.features.is_absolute() else root / args.features
-    frame = pd.read_csv(feature_path)
     target = config["experiment"]["target_labels"]
     group = config["experiment"]["group_column"]
     acquisition = config["experiment"]["acquisition_column"]
+    # pandas infers numeric-looking labels such as defect diameters as floats.
+    # Force the configured target to string so sklearn treats it as classes.
+    frame = read_feature_table(feature_path, target)
     features = validate_feature_table(frame, target, group, acquisition)
-
     results = {}
     for model_name in config["experiment"]["models"]:
         for adaptation in config["experiment"]["domain_adaptation"]:
@@ -50,7 +45,6 @@ def main() -> None:
     output = write_run_manifest(root / config["paths"]["outputs_dir"], manifest)
     (output.parent / "metrics.json").write_text(json.dumps(results, indent=2, default=str), encoding="utf-8")
     print(json.dumps({"run_id": manifest["run_id"], "manifest": str(output)}, indent=2))
-
 
 if __name__ == "__main__":
     main()

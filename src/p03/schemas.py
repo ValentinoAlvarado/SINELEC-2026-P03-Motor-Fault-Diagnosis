@@ -1,21 +1,16 @@
-"""Schema validation for derived feature tables."""
-
+"""Schema validation and loading for derived feature tables."""
 from __future__ import annotations
-
+from pathlib import Path
 import pandas as pd
 
+def read_feature_table(path: Path, target_column: str = "severity") -> pd.DataFrame:
+    """Read CSV while preserving numeric-looking target labels as categories."""
+    return pd.read_csv(path, dtype={target_column: "string"})
 
-def validate_feature_table(
-    frame: pd.DataFrame,
-    target_column: str = "severity",
-    group_column: str = "load_w",
-    acquisition_column: str = "acquisition_id",
-) -> list[str]:
-    """Validate feature-table identity, labels, numeric features, and finite values.
-
-    Missing numeric feature values are permitted because imputation is fitted
-    inside each training fold. Infinite values and inconsistent labels are not.
-    """
+def validate_feature_table(frame: pd.DataFrame, target_column: str = "severity",
+                           group_column: str = "load_w",
+                           acquisition_column: str = "acquisition_id") -> list[str]:
+    """Validate feature-table identity, labels, numeric features, and finite values."""
     required = {target_column, group_column, acquisition_column}
     missing = sorted(required.difference(frame.columns))
     if missing:
@@ -26,10 +21,9 @@ def validate_feature_table(
         raise ValueError("Target, group and acquisition identifiers must not be null.")
     if frame.groupby(acquisition_column, observed=True)[target_column].nunique().gt(1).any():
         raise ValueError("An acquisition contains more than one target label.")
-    feature_columns = [
-        column for column in frame.columns
-        if column not in required | {"window_index"} and pd.api.types.is_numeric_dtype(frame[column])
-    ]
+    feature_columns = [column for column in frame.columns
+                       if column not in required | {"window_index"}
+                       and pd.api.types.is_numeric_dtype(frame[column])]
     if not feature_columns:
         raise ValueError("No numeric feature columns were found.")
     if frame[feature_columns].isin([float("inf"), float("-inf")]).any().any():
