@@ -124,6 +124,7 @@ def test_training_uses_grouped_outer_folds_and_persists_outputs(tmp_path, monkey
     assert all(len(args) == 0 for args, _ in calls["leaderboard"])
     assert all(
         call_kwargs.get("learner_kwargs", {}).get("ignored_columns") == ["__ag_acquisition_group__"]
+        and call_kwargs.get("learner_kwargs", {}).get("label_count_threshold") == 1
         for _, call_kwargs, _ in calls["fit"]
     )
     assert all(fit_kwargs["validation_structure"] == {"group_on": "__ag_acquisition_group__"} for _, _, fit_kwargs in calls["fit"])
