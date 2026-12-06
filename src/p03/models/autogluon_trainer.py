@@ -366,7 +366,7 @@ def run_autogluon_experiments(
         root, config, data_sources, "completed", {"autogluon": results}
     )
     manifest["run_id"] = run_id
-    manifest["models"] = ["autogluon_tabular"]
+    manifest["models"] = ["autogluon_tabular", *config["experiment"]["models"]]
     manifest["autogluon_version"] = results[next(iter(results))]["folds"][0]["autogluon_version"]
     manifest["evaluation_protocol"] = (
         "Outer Leave-One-Load-Out; inner AutoGluon LeaveOneGroupOut bagging grouped by "
