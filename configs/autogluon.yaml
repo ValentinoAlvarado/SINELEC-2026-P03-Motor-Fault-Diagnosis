@@ -7,6 +7,9 @@ paths:
 
 data:
   feature_table: data/processed/features.csv
+  source_manifests:
+    - configs/mehran_vibration_manifest.yaml
+    - configs/mehran_current_manifest.yaml
 
 autogluon:
   enabled: true
