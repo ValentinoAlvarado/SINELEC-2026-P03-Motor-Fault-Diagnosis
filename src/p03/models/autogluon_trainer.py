@@ -132,6 +132,14 @@ def train_autogluon_lolo(
             'python -m pip install -e ".[autogluon]".'
         ) from exc
 
+    if settings.get("problem_type") != "multiclass":
+        raise ValueError("P03 severity classification is explicitly configured as multiclass.")
+    if settings.get("eval_metric") not in {"f1_macro", "balanced_accuracy"}:
+        raise ValueError("AutoGluon eval_metric must be f1_macro or balanced_accuracy.")
+    if settings.get("presets") not in {"medium_quality", "good_quality"}:
+        raise ValueError("Only medium_quality and good_quality presets are approved.")
+    if int(settings.get("time_limit_seconds", 0)) <= 0:
+        raise ValueError("time_limit_seconds must be a positive integer.")
     bag_folds = int(settings["num_bag_folds"])
     stack_levels = int(settings["num_stack_levels"])
     if bag_folds < 2:
@@ -252,6 +260,7 @@ def train_autogluon_lolo(
         "feature_columns": feature_columns,
         "split": "leave_one_load_out",
         "inner_validation": "AutoGluon LeaveOneGroupOut bagging grouped by acquisition within training loads",
+        "inner_selection_metric_unit": "window",
         "primary_unit": "acquisition_majority_vote",
         "n_acquisitions": int(len(acquisition_predictions)),
         "n_window_predictions": int(len(all_window_predictions)),
