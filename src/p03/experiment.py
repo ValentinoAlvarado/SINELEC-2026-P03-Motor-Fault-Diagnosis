@@ -20,6 +20,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from p03.metrics import classification_metrics
+from p03.domain_adaptation import coral_align
 
 LOGGER = logging.getLogger(__name__)
 
@@ -43,6 +44,8 @@ def leave_one_group_out(
     seed: int,
     acquisition_column: str = "acquisition_id",
     model_params: dict[str, Any] | None = None,
+    adaptation: str = "none",
+    coral_regularization: float = 1e-6,
 ) -> dict[str, Any]:
     """Hold out each operating group and score acquisition-level majority votes.
 
@@ -68,19 +71,22 @@ def leave_one_group_out(
         if train[target_column].nunique() < 2:
             LOGGER.warning("Skipping held-out group %s: training partition has fewer than two classes", group)
             continue
+        imputer = SimpleImputer(strategy="median")
+        x_train = imputer.fit_transform(train[feature_columns])
+        x_test = imputer.transform(test[feature_columns])
+        if adaptation == "coral":
+            x_train = coral_align(x_train, x_test, regularization=coral_regularization)
+        elif adaptation != "none":
+            raise ValueError(f"Unsupported domain adaptation: {adaptation}")
         if model_name == "extra_trees":
-            model = make_pipeline(
-                SimpleImputer(strategy="median"),
-                ExtraTreesClassifier(
+            model = ExtraTreesClassifier(
                     n_estimators=int(params.get("n_estimators", 300)),
                     random_state=seed,
                     class_weight="balanced",
                     min_samples_leaf=int(params.get("min_samples_leaf", 1)),
-                ),
-            )
+                )
         elif model_name == "svm_rbf":
             model = make_pipeline(
-                SimpleImputer(strategy="median"),
                 StandardScaler(),
                 SVC(
                     kernel="rbf",
@@ -91,8 +97,8 @@ def leave_one_group_out(
             )
         else:
             raise ValueError(f"Unsupported model: {model_name}")
-        model.fit(train[feature_columns], train[target_column])
-        predicted = model.predict(test[feature_columns])
+        model.fit(x_train, train[target_column])
+        predicted = model.predict(x_test)
         for acquisition, actual, estimate in zip(
             test[acquisition_column], test[target_column], predicted, strict=True
         ):
@@ -131,6 +137,8 @@ def leave_one_group_out(
     return {
         "model": model_name,
         "model_parameters": params,
+        "domain_adaptation": adaptation,
+        "adaptation_semantics": "transductive_unlabeled_target_features" if adaptation == "coral" else "none",
         "split": "leave_one_group_out",
         "primary_unit": "acquisition_majority_vote",
         "groups_evaluated": sorted(window_frame["group"].unique(), key=str),
