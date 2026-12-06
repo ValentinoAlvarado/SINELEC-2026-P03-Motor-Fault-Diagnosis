@@ -153,7 +153,7 @@ def train_autogluon_lolo(
     try:
         from autogluon.tabular import TabularPredictor
         import autogluon
-        except ImportError as exc:
+    except ImportError as exc:
         raise RuntimeError(
             'AutoGluon Tabular is not installed. Install with '
             'python -m pip install -e ".[autogluon]".'
