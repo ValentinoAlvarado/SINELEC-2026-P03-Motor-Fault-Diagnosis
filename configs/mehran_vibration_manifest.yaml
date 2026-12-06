@@ -1,15 +1,20 @@
 dataset:
   id: mehran_uet_vibration
-  source: https://data.mendeley.com/
-  source_record: fm6xzxnf36
+  title: Triaxial Bearing Vibration Dataset of Induction Motor under Varying Load Conditions
+  source_url: https://data.mendeley.com/datasets/fm6xzxnf36/2
+  doi: 10.17632/fm6xzxnf36.2
+  version: 2
+  published: 2022-01-10
+  license: CC-BY-4.0
   modality: vibration
-  license: VERIFY_BEFORE_USE
   local_path: data/raw/mehran_uet/vibration
   sampling_rate_hz: 10000
+  reported_samples_per_channel: 1000
   channels: [accelerometer_x, accelerometer_y, accelerometer_z]
   labels:
     fault_family: bearing_race_defect
-    severity_unit: mm
+    severity_values_mm: [0.7, 0.9, 1.1, 1.3, 1.5, 1.7]
+    load_values_w: [100, 200, 300]
   pairing:
     status: UNVERIFIED
     key: null
@@ -17,3 +22,6 @@ dataset:
   integrity:
     sha256_manifest: null
     acquisition_inventory: null
+  download:
+    status: BLOCKED_UNTIL_DIRECT_FILE_URLS_VERIFIED
+    direct_file_urls: []
