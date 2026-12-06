@@ -11,6 +11,7 @@ import pandas as pd
 from p03.config import find_project_root, load_yaml_config
 from p03.experiment import create_run_manifest, leave_one_group_out, write_run_manifest
 from p03.schemas import validate_feature_table
+from p03.data_audit import sha256_file
 
 
 def main() -> None:
@@ -40,7 +41,7 @@ def main() -> None:
                 coral_regularization=float(config["experiment"].get("coral_regularization", 1e-6)),
             )
     manifest = create_run_manifest(
-        root, config, [{"path": str(feature_path), "sha256": "recorded by data inventory"}],
+        root, config, [{"path": str(feature_path.relative_to(root)), "sha256": sha256_file(feature_path), "modality": "derived_feature_table"}],
         "completed", results,
     )
     output = write_run_manifest(root / config["paths"]["outputs_dir"], manifest)
