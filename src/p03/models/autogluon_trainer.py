@@ -261,6 +261,7 @@ def train_autogluon_lolo(
         "labels": metrics["labels"],
         "per_class": metrics["per_class"],
         "folds": fold_records,
+        "feature_importance_status": "not_computed: no independent feature-importance validation protocol configured",
         "window_predictions_path": str(output_dir / "window_predictions.csv"),
         "acquisition_predictions_path": str(output_dir / "acquisition_predictions.csv"),
         "configuration": {
@@ -317,6 +318,11 @@ def run_autogluon_experiments(
             for model_name in config["experiment"]["models"]
         }
         modality_result["baselines_same_outer_folds"] = baseline_results
+        for baseline_name, baseline in baseline_results.items():
+            pd.DataFrame(baseline["acquisition_predictions"]).to_csv(
+                model_root / modality / f"baseline_{baseline_name}_acquisition_predictions.csv",
+                index=False,
+            )
         modality_result["comparison"] = {
             "autogluon_tabular": {
                 "macro_f1": modality_result["macro_f1"],
@@ -331,6 +337,13 @@ def run_autogluon_experiments(
             },
         }
         results[modality] = modality_result
+        import json
+        (model_root / modality / "metrics.json").write_text(
+            json.dumps(modality_result, indent=2, default=str), encoding="utf-8"
+        )
+        (model_root / modality / "comparison.json").write_text(
+            json.dumps(modality_result["comparison"], indent=2), encoding="utf-8"
+        )
     manifest = create_run_manifest(
         root,
         config,
